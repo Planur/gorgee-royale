@@ -55,6 +55,36 @@ input::placeholder{color:#ffffff88}
 .red{color:#e8003d;--glow:var(--pink)}.black{color:#120020;--glow:var(--green)}
 .card.back{background:repeating-linear-gradient(45deg,var(--pink) 0 14px,var(--violet) 14px 28px);box-shadow:0 0 0 6px #fff,0 0 34px var(--pink),0 12px 30px #0009;font-size:3.6rem}
 
+/* table de jeu : paquet + carte en 3D */
+.table{display:flex;align-items:center;justify-content:center;gap:20px;margin:4px 0 16px}
+.deck{position:relative;width:78px;height:110px;flex:none;cursor:pointer}
+.deck .pile{position:absolute;inset:0;border-radius:10px;border:3px solid #fff;font-size:1.8rem;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(45deg,var(--pink) 0 8px,var(--violet) 8px 16px);
+  box-shadow:var(--stack,none),0 0 20px #ff2d9588;transition:transform .15s}
+.deck.lift .pile{transform:translateY(-10px) rotate(-6deg) scale(1.06)}
+.deck.ready .pile{animation:wiggle 1.4s ease-in-out infinite}
+@keyframes wiggle{0%,70%,100%{transform:none}78%{transform:rotate(-5deg) translateY(-4px)}86%{transform:rotate(5deg) translateY(-4px)}94%{transform:rotate(-2deg)}}
+.deck.shuffle .pile{animation:shuffle .7s ease-in-out}
+@keyframes shuffle{25%{transform:translateX(-14px) rotate(-10deg)}50%{transform:translateX(14px) rotate(10deg)}75%{transform:translateX(-8px) rotate(-4deg)}}
+.deck .n{position:absolute;bottom:-12px;right:-12px;background:var(--yellow);color:#2a1a00;font-weight:900;font-size:.85rem;border-radius:999px;padding:3px 8px;box-shadow:0 0 10px #ffe14d99}
+.slot{position:relative;width:170px;height:240px;perspective:1100px;flex:none}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.inner.down{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:16px;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.front{background:#fff;font-size:4.2rem;font-weight:900;box-shadow:0 0 0 4px #fff,0 0 34px var(--glow),0 12px 30px #0009;--glow:var(--pink)}
+.front .c{position:absolute;font-size:1.4rem;line-height:1.05;text-align:center}
+.front .tl{top:11px;left:12px}.front .br{bottom:11px;right:12px;transform:rotate(180deg)}
+.front .emo{font-size:4.8rem;filter:drop-shadow(0 4px 6px #0003)}
+.back{transform:rotateY(180deg);font-size:3.4rem;border:5px solid #fff;
+  background:repeating-linear-gradient(45deg,var(--pink) 0 14px,var(--violet) 14px 28px);box-shadow:0 0 30px #ff2d95,0 12px 30px #0009}
+.ghost{position:fixed;z-index:8;pointer-events:none;border-radius:16px}
+.shock{position:absolute;inset:-10px;border-radius:24px;border:4px solid var(--yellow);pointer-events:none;opacity:0}
+.shock.go{animation:shock .7s ease-out}
+@keyframes shock{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:scale(1.6)}}
+.rule.in{animation:ruleIn .45s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes ruleIn{from{opacity:0;transform:translateY(18px) scale(.95)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 .rule{text-align:center;min-height:5em;padding:12px 14px;margin-bottom:14px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;backdrop-filter:blur(6px)}
 .rule b{display:block;font-size:1.5rem;font-weight:900;margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
 .rule.red b{color:var(--pink);text-shadow:0 0 14px var(--pink)}
@@ -112,7 +142,16 @@ input::placeholder{color:#ffffff88}
 
 <div id="game" class="box hide">
   <div id="players" class="players"></div>
-  <div class="stage"><div id="card" class="card back">👑</div></div>
+  <div class="table">
+    <div id="deck" class="deck"><div class="pile">👑</div><span id="deckN" class="n"></span></div>
+    <div id="slot" class="slot">
+      <div id="inner" class="inner down">
+        <div id="front" class="face front"></div>
+        <div class="face back">👑</div>
+      </div>
+      <div id="shock" class="shock"></div>
+    </div>
+  </div>
   <div id="rule" class="rule"></div>
   <div id="pick" class="pick"></div>
   <div id="totem" class="totem hide"></div>
@@ -130,7 +169,8 @@ input::placeholder{color:#ffffff88}
 <script>
 const $ = id => document.getElementById(id);
 let me = localStorage.getItem('pid');
-let S = null, lastKey = null, wasMyTurn = false;
+let S = null, lastKey = null, wasMyTurn = false, prevLeft = null, busy = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Nom, effet (1 ou 2 lignes) et emoji de chaque carte
 function rule(card) {
@@ -159,7 +199,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 function burst() {
   const em = ['🍻', '🍺', '🥂', '✨', '🔥', '💖', '🎉'];
-  const r = $('card').getBoundingClientRect();
+  const r = $('slot').getBoundingClientRect();
   for (let i = 0; i < 14; i++) {
     const e = document.createElement('span');
     e.className = 'fx';
@@ -172,6 +212,60 @@ function burst() {
     document.body.appendChild(e);
     setTimeout(() => e.remove(), 1600);
   }
+}
+
+// L'ancienne carte part sur le côté
+function discard() {
+  const f = $('front'), r = f.getBoundingClientRect();
+  const g = f.cloneNode(true);
+  g.removeAttribute('id');
+  g.classList.add('ghost');
+  g.style.cssText = `inset:auto;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  document.body.appendChild(g);
+  g.animate([{ transform: 'none', opacity: 1 },
+             { transform: 'translate(160px,40px) rotate(35deg) scale(.7)', opacity: 0 }],
+            { duration: 450, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = () => g.remove();
+}
+
+// La nouvelle carte sort du paquet, vole jusqu'au centre et se retourne
+function flyIn(onLand) {
+  const inner = $('inner'), d = $('deck').getBoundingClientRect(), s = $('slot').getBoundingClientRect();
+  const dx = d.left + d.width / 2 - (s.left + s.width / 2), dy = d.top + d.height / 2 - (s.top + s.height / 2);
+  const sc = d.width / s.width;
+  inner.getAnimations().forEach(a => a.cancel());
+  inner.classList.remove('down');
+  const T = (x, y, k, ry, rz) => `translate(${x}px,${y}px) scale(${k}) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+  inner.animate([
+    { transform: T(dx, dy, sc, 180, -14) },
+    { transform: T(0, -40, 1.08, 180, 6), offset: .45 },
+    { transform: T(0, -24, 1.14, 95, 2), offset: .72 },
+    { transform: T(0, 0, 1, 0, 0) },
+  ], { duration: 900, easing: 'cubic-bezier(.25,.8,.3,1)' }).onfinish = onLand;
+}
+
+function land(figure) {
+  const sh = $('shock');
+  sh.classList.remove('go'); void sh.offsetWidth; sh.classList.add('go');
+  const ru = $('rule');
+  ru.classList.remove('in'); void ru.offsetWidth; ru.classList.add('in');
+  burst();
+  if (figure) $('slot').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 300 });
+  if (navigator.vibrate) navigator.vibrate(figure ? [40, 60, 40] : 30);
+}
+
+function drawDeck(myTurn) {
+  const layers = Math.min(6, Math.ceil(S.left / 5));
+  const stack = [];
+  for (let i = 1; i <= layers; i++) stack.push(`${i * 2}px ${i * 2}px 0 0 ${i % 2 ? '#e6d9ff' : '#fff'}`);
+  $('deck').style.setProperty('--stack', stack.join(',') || 'none');
+  $('deck').style.opacity = S.left ? 1 : .35;
+  $('deckN').textContent = S.left;
+  $('deck').classList.toggle('ready', myTurn && !busy);
+  if (prevLeft !== null && S.left > prevLeft + 1 && !calm) {
+    const dk = $('deck');
+    dk.classList.remove('shuffle'); void dk.offsetWidth; dk.classList.add('shuffle');
+  }
+  prevLeft = S.left;
 }
 
 const COLORS = ['#ff2d95', '#2dff8f', '#ffe14d', '#ff3b4f', '#8b3dff', '#2de1ff'];
@@ -216,24 +310,30 @@ function render() {
 
   const drawer = S.players.find(p => p.id === S.drawer);
   const key = S.card + '|' + S.left;
+  const isNew = lastKey !== null && key !== lastKey;
   if (S.card) {
     const v = S.card[0], s = S.card.slice(1), cls = s === '♥' || s === '♦' ? 'red' : 'black';
     const [title, txt, emo] = rule(S.card);
     const center = '2345'.includes(v) ? s : `<span class="emo">${emo}</span>`;
-    $('card').className = 'card ' + cls;
-    $('card').innerHTML = `<span class="c tl">${v}<br>${s}</span>${center}<span class="c br">${v}<br>${s}</span>`;
-    $('rule').className = 'rule ' + cls;
+    const hadCard = !$('inner').classList.contains('down');
+    if (isNew && hadCard && !calm) discard();
+    $('front').className = 'face front ' + cls;
+    $('front').innerHTML = `<span class="c tl">${v}<br>${s}</span>${center}<span class="c br">${v}<br>${s}</span>`;
+    $('rule').className = 'rule ' + cls + (isNew ? '' : ' keep');
     $('rule').innerHTML = `<b>${esc(title)}</b><span>${drawer ? `<span class="who">${esc(drawer.name)}</span> : ` : ''}${esc(txt)}</span>`;
-    if (lastKey !== null && key !== lastKey) {
-      void $('card').offsetWidth; // relance l'animation
-      $('card').classList.add('flip');
-      burst();
+    if (isNew && !calm) {
+      $('rule').style.opacity = 0; // la règle apparaît quand la carte atterrit
+      flyIn(() => { $('rule').style.opacity = ''; land(!'2345'.includes(v)); });
+    } else {
+      $('inner').classList.remove('down');
+      if (isNew) land(false);
     }
   } else {
-    $('card').className = 'card back';
-    $('card').innerHTML = '👑';
+    $('inner').getAnimations().forEach(a => a.cancel());
+    $('inner').classList.add('down');
     $('rule').className = 'rule';
-    $('rule').innerHTML = '<span>Que la partie commence ! Le premier joueur pioche.</span>';
+    $('rule').style.opacity = '';
+    $('rule').innerHTML = '<span>Que la partie commence ! Touche le paquet ou le bouton pour piocher.</span>';
   }
   lastKey = key;
 
@@ -249,7 +349,8 @@ function render() {
   } else $('totem').classList.add('hide');
 
   const myTurn = !!cur && cur.id === me;
-  $('drawBtn').disabled = !myTurn;
+  drawDeck(myTurn);
+  $('drawBtn').disabled = !myTurn || busy;
   $('drawBtn').classList.toggle('go', myTurn);
   $('drawBtn').textContent = myTurn ? '🔥 À toi ! Piocher' : `Au tour de ${cur ? cur.name : '…'}`;
   if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(120);
@@ -260,8 +361,28 @@ function render() {
 async function post(a, data = {}) {
   const r = await fetch('/action/' + a, { method: 'POST', body: JSON.stringify({ id: me, ...data }) });
   const j = await r.json();
+  if (j.state) apply(j.state); // pas besoin d'attendre la mise à jour générale
   if (j.error) alert(j.error);
   return j;
+}
+
+// N'applique un état que s'il est plus récent que celui qu'on a déjà
+function apply(st) {
+  if (S && st.v < S.v) return;
+  S = st;
+  render();
+}
+
+async function draw() {
+  const cur = S && S.players[S.turn];
+  if (busy || !cur || cur.id !== me) return;
+  busy = true;
+  $('deck').classList.add('lift'); // réaction immédiate au toucher
+  $('deck').classList.remove('ready');
+  $('drawBtn').disabled = true;
+  try { await post('draw'); }
+  catch (e) { alert('Connexion lente, réessaie !'); }
+  finally { busy = false; $('deck').classList.remove('lift'); if (S) render(); }
 }
 
 $('joinBtn').onclick = async () => {
@@ -269,7 +390,8 @@ $('joinBtn').onclick = async () => {
   if (j.id) { me = j.id; localStorage.setItem('pid', me); if (S) render(); }
 };
 $('name').onkeydown = e => { if (e.key === 'Enter') $('joinBtn').click(); };
-$('drawBtn').onclick = () => post('draw');
+$('drawBtn').onclick = draw;
+$('deck').onclick = draw;
 $('skipBtn').onclick = () => post('skip');
 $('resetBtn').onclick = () => confirm('Retourner au salon pour une nouvelle partie ?') && post('reset');
 $('leaveBtn').onclick = $('leaveBtn2').onclick = () => confirm('Quitter la partie ?') && post('leave');
@@ -286,7 +408,7 @@ $('pick').onclick = e => { const t = e.target.closest('button'); if (t) post('to
 let es;
 function connect() {
   es = new EventSource('/events');
-  es.onmessage = e => { S = JSON.parse(e.data); $('offline').classList.add('hide'); render(); };
+  es.onmessage = e => { $('offline').classList.add('hide'); apply(JSON.parse(e.data)); };
   es.onerror = () => $('offline').classList.remove('hide');
 }
 connect();
@@ -316,10 +438,15 @@ cond = threading.Condition(lock)
 version = 0
 
 
-def public_state():
+def public_obj():
     s = dict(state)
     s['left'] = len(s.pop('deck'))
-    return json.dumps(s, ensure_ascii=False)
+    s['v'] = version  # numéro de mise à jour : le téléphone ignore les états plus anciens
+    return s
+
+
+def public_state():
+    return json.dumps(public_obj(), ensure_ascii=False)
 
 
 def act(a, body):
@@ -406,7 +533,7 @@ class H(BaseHTTPRequestHandler):
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
-        if self.path == '/ping':  # petit signal pour que l'hébergeur ne mette pas le jeu en veille
+        if self.path.startswith('/ping'):  # petit signal pour que l'hébergeur ne mette pas le jeu en veille
             self.send_response(200)
             self.send_header('Content-Length', '2')
             self.end_headers()
@@ -430,8 +557,9 @@ class H(BaseHTTPRequestHandler):
         with cond:
             out = act(self.path[8:], body)
             version += 1
+            out['state'] = public_obj()  # le joueur qui agit reçoit tout de suite le nouvel état
+            data = json.dumps(out, ensure_ascii=False).encode()
             cond.notify_all()
-        data = json.dumps(out).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
