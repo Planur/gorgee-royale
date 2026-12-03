@@ -114,7 +114,26 @@ input::placeholder{color:#2b0b3a88}
 .spinname{display:block;font-family:"Arial Black","Segoe UI Black",system-ui,sans-serif;font-size:1.6rem;font-weight:900;color:var(--red);margin:4px 0;text-transform:uppercase}
 .spinname.hit{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 
-.totem{background:var(--yel);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:16px;padding:10px;text-align:center;margin:0 0 14px;font-size:1rem;font-weight:700}
+/* malus : badges sur les prénoms, fiche d'un joueur, « Tes malus » */
+.pl{cursor:pointer}
+.pl i{font-style:normal;margin-left:4px;letter-spacing:-2px}
+.mine{margin:0 0 14px;text-align:left}
+.mine>b{display:block;text-align:center;margin-bottom:6px;font-family:"Arial Black","Segoe UI Black",system-ui,sans-serif;font-size:1rem;text-transform:uppercase}
+.mal{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin-top:6px;border-radius:12px;border:2px solid var(--ink);background:var(--cream);font-weight:600;font-size:.92rem;line-height:1.35;text-align:left}
+.mal .ic{font-size:1.5rem;line-height:1;flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.mal b{font-weight:900}
+.mal .tl{display:inline-block;background:var(--ink);color:var(--yel);border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:800;margin-left:4px}
+.spoil{filter:blur(6px);cursor:pointer;transition:filter .2s}
+.spoil.open{filter:none}
+.none{text-align:center;opacity:.7;font-weight:600;margin-top:6px}
+.sheet{position:fixed;inset:0;z-index:20;background:#22033bcc;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.sheet .panel{width:100%;max-width:420px;max-height:80vh;overflow:auto;position:relative;animation:ruleIn .3s cubic-bezier(.2,1.3,.4,1)}
+.sheet h3{margin:0 30px 4px;text-align:center;font-family:"Arial Black","Segoe UI Black",system-ui,sans-serif;text-transform:uppercase}
+.sheet .x{position:absolute;top:6px;right:6px;background:var(--cream);border:2px solid var(--ink);border-radius:50%;width:34px;height:34px;padding:0;font-weight:900;cursor:pointer}
+.pick2{margin-top:6px}
+.tin{display:flex;gap:6px;margin-top:8px}
+.tin input{margin:0;padding:10px 12px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.tin .chip{flex:none}
 .info{text-align:center;font-size:.9rem;color:#fff;font-weight:700;margin:10px 0;text-shadow:1px 1px 0 var(--ink)}
 .row{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .sec{background:var(--cream);color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:8px 12px;font-size:.85rem;font-weight:700;cursor:pointer}
@@ -176,7 +195,7 @@ input::placeholder{color:#2b0b3a88}
   </div>
   <div id="rule" class="rule"></div>
   <div id="mini" class="mini"></div>
-  <div id="totem" class="totem hide"></div>
+  <div id="mine" class="panel mine"></div>
   <button class="big" id="drawBtn">Piocher</button>
   <p id="info" class="info"></p>
   <div class="row">
@@ -187,12 +206,13 @@ input::placeholder{color:#2b0b3a88}
 </div>
 
 <p id="offline" class="info hide">Connexion perdue, reconnexion…</p>
+<div id="sheet" class="sheet hide"><div class="panel"><button class="x" id="sheetX">✕</button><h3 id="shT"></h3><div id="shL"></div></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
 let me = localStorage.getItem('pid');
 let S = null, lastDraw = null, wasMyTurn = false, prevLeft = null, busy = false;
-let SEC = null, askedSec = null, secOpen = false, stake = 2, lastMini = null, lastGame = null;
+let SEC = {}, askedSec = null, secOpen = false, picked = [], stake = 2, lastMini = null, lastGame = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Dessins (SVG fait main, quasi rien à télécharger) ---------- */
@@ -314,20 +334,20 @@ function clown(o = {}) {
 /* ---------- Les cartes : nom, couleur, règle (t), détail (m) et dessin (a) ---------- */
 const ROLES = {
   bouffon: { n: 'Le Bouffon', c: '#7b2ff7', r: '#9d6bff',
-    t: "Tout le monde parle avec l'accent que tu imposes. Qui l'oublie boit 1 gorgée.",
+    t: "Impose un accent à tout le monde pendant 1 tour. Qui l'oublie boit 1 gorgée.",
     a: () => clown({ hat: 'jester', eyes: 'open', mouth: 'laugh' }) + bottle(166, 170, 22, '#3ddc84') + bubble(40, 30, '¡Olé!', 66) },
   voleur: { n: 'Le Voleur', c: '#14b8a6', r: '#43d6c4',
     t: 'Choisis un joueur : il te donne 1 gorgée de son verre ou boit 1 gorgée (son choix).',
     a: () => clown({ hat: 'beret', acc: 'mask', eyes: 'none', mouth: 'smirk', hair: '#ffd23f' }) + bottle(34, 168, -28, '#ff2b4a') + emo('💰', 166, 166, 40) },
   reine: { n: 'La Reine', c: '#ff5fa2', r: '#ff8cc0',
-    t: "Lie deux joueurs : quand l'un boit, l'autre boit aussi.",
+    t: "Lie deux joueurs pendant 2 tours : quand l'un boit, l'autre boit aussi.",
     a: () => clown({ hat: 'tiara', eyes: 'wink', mouth: 'grin', hair: '#ffd23f' }) + `<path d="M36 176Q100 214 164 176" fill="none" stroke="${INK}" stroke-width="4" stroke-dasharray="7 6"/>` +
       bottle(30, 166, -15, '#7b2ff7') + bottle(170, 166, 15, '#2ec4ff') + emo('💞', 100, 182, 30) },
   sorciere: { n: 'La Sorcière', c: '#3ddc84', r: '#7df0ae',
-    t: 'Le joueur visé ne dit plus « je », « oui », « non » ni aucun pronom. Erreur = 1 gorgée.',
+    t: 'Choisis un joueur : pendant 1 tour, il ne dit plus « je », « oui », « non » ni aucun pronom. Erreur = 1 gorgée.',
     a: () => clown({ hat: 'witch', eyes: 'sly', mouth: 'evil', hair: '#ff8c1a', face: '#e6ffd9' }) + bottle(166, 168, 18, '#7b2ff7', { lab: '☠' }) + emo('🔮', 34, 170, 36) + bubble(38, 28, '🚫 JE', 64, 14) },
   roi: { n: 'Le Roi juste', c: '#ffb703', r: '#ffd23f',
-    t: "Crée une règle (ex. pas de prénoms). Qui l'enfreint boit 1 gorgée.",
+    t: "Crée une règle pour 3 tours (ex. pas de prénoms). Qui l'enfreint boit 1 gorgée.",
     a: () => clown({ hat: 'crown', eyes: 'happy', mouth: 'grin', hair: '#ff2b4a' }) + emo('📜', 166, 166, 40, -15) + bottle(34, 168, -20, '#2ec4ff') },
   tyran: { n: 'Le Tyran', c: '#ff2b4a', r: '#ff6b81',
     t: "Impose un gage à un joueur. S'il refuse, il boit 2 gorgées.",
@@ -353,7 +373,7 @@ const ROLES = {
     a: () => clown({ hat: 'top', acc: 'groucho', eyes: 'none', mouth: 'o', hair: '#2ec4ff' }) + emo('🎭', 168, 164, 40) + bottle(32, 170, -18, '#ffd23f') },
   mouchard: { n: 'Le Mouchard', c: '#65a30d', r: '#84cc16',
     t: 'Ta cible secrète a un mot interdit qu’elle ignore. Dès qu’elle le dit : « MOUCHARD ! », elle boit 1.',
-    m: 'Ça dure jusqu’à ce qu’elle trouve le mot.',
+    m: 'Mission de 2 tours, ou jusqu’à ce qu’elle trouve le mot.',
     a: () => clown({ hat: 'cone', hatc: '#ff5fa2', eyes: 'side', mouth: 'o', hair: '#7b2ff7' }) + emo('👂', 174, 104, 34) + bottle(28, 158, -20, '#ff2b4a', { k: .8 }) + bubble(100, 182, 'MOUCHARD !', 118, 14, false) },
   pile: { n: 'Pile ou Fesse', c: '#f59e0b', r: '#fbbf24',
     t: 'Mise de 1 à 5 gorgées et choisis pile ou fesse.',
@@ -370,7 +390,7 @@ const ROLES = {
     m: 'Chaque réaction immédiate : 1 gorgée.',
     a: () => clown({ eyes: 'sleepy', mouth: 'wavy', acc: 'zzz', hair: '#ff8c1a' }) + emo('🐌', 40, 172, 40) + bottle(168, 172, 30, '#ff2b4a') },
   mime: { n: 'Le Mime', c: '#1d0f2b', r: '#f1f5f9', tc: '#ffffff',
-    t: 'Choisis un joueur : il copie tous tes gestes jusqu’à ton prochain tour. Chaque oubli : 1 gorgée.',
+    t: 'Choisis un joueur : pendant 1 tour, il copie tous tes gestes. Chaque oubli : 1 gorgée.',
     a: () => clown({ hat: 'beret', eyes: 'open', mouth: 'zip', hair: 'none', face: '#ffffff' }) + emo('👐', 100, 182, 34) + bottle(168, 168, 20, '#ff2b4a', { k: .8 }) + bottle(32, 168, -20, '#2ec4ff', { k: .8 }) },
   texto: { n: 'Le Texto gênant', c: '#ec4899', r: '#f9a8d4',
     t: 'Ton voisin de gauche choisit une de tes 10 dernières conversations : envoie « tu me manques 🥺 »… ou bois 4.',
@@ -386,6 +406,42 @@ const ROLES = {
       clown({ hat: 'cone', hatc: '#3ddc84', eyes: 'googly', mouth: 'tongue', hair: '#ff8c1a', rot: 150, y: 104 }) + emo('🌀', 34, 34, 34) + bottle(166, 44, 160, '#ff2b4a') },
 };
 const SECRETS = ['espion', 'imitateur', 'mouchard'];
+const CHOICE = { reine: 2, sorciere: 1, totem: 1, mime: 1 }; // le piocheur désigne qui subit le malus
+const TEXTC = { bouffon: 'Quel accent ? (ex. italien)', roi: 'Ta règle (ex. pas de prénoms)' };
+
+/* ---------- Malus en cours : ce que doit faire le joueur qui l'a ---------- */
+const IC = { bouffon: '🤡', reine: '💞', sorciere: '🔮', roi: '📜', totem: '🗿', mime: '🤐', ralenti: '🐌', espion: '🕵️', imitateur: '🎭', mouchard: '👂' };
+const nm = id => { const p = S.players.find(x => x.id === id); return p ? esc(p.name) : '?'; };
+function malus(e, pid) {
+  const by = nm(e.by), self = pid === me;
+  switch (e.kind) {
+    case 'bouffon': return e.txt ? `Parle avec l'accent <b>${esc(e.txt)}</b>. Oubli = 1 gorgée.` : `Parle avec l'accent imposé par ${by}. Oubli = 1 gorgée.`;
+    case 'roi': return e.txt ? `Règle du roi : <b>« ${esc(e.txt)} »</b>. Infraction = 1 gorgée.` : `Respecte la règle de ${by}. Infraction = 1 gorgée.`;
+    case 'reine': return `Lié${self ? '' : '(e)'} à <b>${e.who.filter(x => x !== pid).map(nm).join(', ')}</b> : quand l'un boit, l'autre boit aussi.`;
+    case 'sorciere': return 'Interdit de dire « je », « oui », « non » et les pronoms. Erreur = 1 gorgée.';
+    case 'totem': return "Porte le totem : petite gorgée dès qu'un autre joueur boit.";
+    case 'mime': return `Copie tous les gestes de <b>${by}</b>. Oubli = 1 gorgée.`;
+    case 'ralenti': return 'Réagit à tout avec 3 secondes de retard. Réaction immédiate = 1 gorgée.';
+  }
+  // missions secrètes : le texte n'est visible que par son propriétaire
+  return self && SEC[e.id] ? `Mission secrète (touche pour voir) : <b class="spoil">${esc(SEC[e.id])}</b>` : 'Mission secrète 🤫';
+}
+const effectsOf = pid => (S.effects || []).filter(e => e.who === null || e.who.includes(pid));
+function malusList(pid) {
+  const n = Math.max(1, S.players.length), L = effectsOf(pid);
+  if (!L.length) return '<div class="none">Aucun malus en cours 😇</div>';
+  return L.map(e => {
+    const R = ROLES[e.kind], t = Math.ceil(e.left / n);
+    return `<div class="mal" style="--c:${R.c}"><span class="ic">${IC[e.kind] || '❓'}</span><div><b>${R.n}</b><span class="tl">encore ${t} tour${t > 1 ? 's' : ''}</span><br>${malus(e, pid)}</div></div>`;
+  }).join('');
+}
+let sheetFor = null;
+function renderSheet() {
+  if (!sheetFor || !S.started || !S.players.some(p => p.id === sheetFor)) { $('sheet').classList.add('hide'); sheetFor = null; return; }
+  $('shT').textContent = (sheetFor === me ? 'Toi' : S.players.find(p => p.id === sheetFor).name) + ' · malus';
+  $('shL').innerHTML = malusList(sheetFor);
+  $('sheet').classList.remove('hide');
+}
 const ART = {};
 const face = c => {
   const R = ROLES[c] || { n: 'Joker', c: '#888', r: '#aaa', a: () => '' };
@@ -535,15 +591,28 @@ function renderLobby() {
 // Zone sous la règle : secrets, Pile ou Fesse, Roue, Totem…
 function renderMini(drawer) {
   const g = S.game, gs = JSON.stringify(g), mineDraw = S.drawer === me, dn = drawer ? esc(drawer.name) : '…', c = S.card;
-  const secTxt = SEC && SEC.d === S.draws ? SEC.t : '';
-  const key = [S.draws, c, gs, mineDraw, stake, secOpen, secTxt, S.players.map(p => p.id).join()].join('|');
+  const eid = 'e' + S.draws, cur = (S.effects || []).find(e => e.id === eid);
+  const secTxt = SEC[eid] || '';
+  const key = [S.draws, c, gs, JSON.stringify(cur), mineDraw, stake, secOpen, secTxt, picked.join(), S.players.map(p => p.id).join()].join('|');
   if (key === lastMini) return;
   const animate = lastMini !== null && gs !== lastGame && !calm;
   lastMini = key; lastGame = gs;
   let h = '';
-  if (c === 'totem' && mineDraw) {
-    h = `<div class="panel">🗿 À qui tu donnes le totem ?<div class="chips">${S.players.filter(p => p.id !== me)
-      .map(p => `<button class="chip" data-t="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>`;
+  if (CHOICE[c]) {
+    const need = CHOICE[c], chosen = cur ? cur.who.map(nm).join(' + ') : '';
+    const q = { reine: '💞 Quels deux joueurs tu lies ?', sorciere: '🔮 Qui reçoit le sort ?', totem: '🗿 À qui tu donnes le totem ?', mime: '🤐 Qui devient ton mime ?' }[c];
+    const cands = S.players.filter(p => c === 'reine' || p.id !== me);
+    h = mineDraw
+      ? `<div class="panel">${q}${need > 1 ? ' <small>(touche 2 prénoms)</small>' : ''}<div class="chips">${cands.map(p => {
+          const on = need > 1 ? picked.includes(p.id) : !!(cur && cur.who.includes(p.id));
+          return `<button class="chip ${on ? 'on' : ''}" data-t="${p.id}">${esc(p.name)}</button>`;
+        }).join('')}</div>${chosen ? `✅ C'est noté : <b>${chosen}</b>` : ''}</div>`
+      : `<div class="panel">${chosen ? `✅ ${IC[c]} ${dn} a choisi : <b>${chosen}</b>` : `⏳ ${dn} choisit qui…`}</div>`;
+  } else if (TEXTC[c]) {
+    const txt = cur && cur.txt ? esc(cur.txt) : '';
+    h = mineDraw
+      ? `<div class="panel">${IC[c]} ${TEXTC[c]}<div class="tin"><input id="tinput" maxlength="60" value="${txt}" placeholder="Écris-la ici"><button class="chip" data-x="1">OK</button></div>${txt ? `✅ Affiché chez tout le monde : <b>${txt}</b>` : ''}</div>`
+      : `<div class="panel">${txt ? `${IC[c]} ${c === 'roi' ? 'Règle' : 'Accent'} : <b>${txt}</b>` : `⏳ ${dn} écrit ${c === 'roi' ? 'sa règle' : "l'accent"}…`}</div>`;
   } else if (SECRETS.includes(c)) {
     h = mineDraw
       ? `<div class="panel">🤫 Ton secret, cache ton écran !<div class="secret ${secOpen ? 'open' : ''}" data-s="1"><i>${secTxt ? esc(secTxt) : 'Chargement…'}</i><br><small>${secOpen ? 'Touche pour cacher' : 'Touche pour voir'}</small></div></div>`
@@ -587,17 +656,17 @@ function render() {
       : 'Sois le premier à entrer !';
     return;
   }
-  if (!S.started) return renderLobby();
+  if (!S.started) { renderSheet(); return renderLobby(); }
 
   const cur = S.players[S.turn];
   $('players').innerHTML = S.players.map((p, i) =>
-    `<span class="pl ${i === S.turn ? 'now' : ''}">${i === S.turn ? '👉 ' : ''}${esc(p.name)}${p.id === me ? ' (toi)' : ''}</span>`)
+    `<span class="pl ${i === S.turn ? 'now' : ''}" data-p="${p.id}">${i === S.turn ? '👉 ' : ''}${esc(p.name)}${p.id === me ? ' (toi)' : ''}<i>${effectsOf(p.id).map(e => IC[e.kind] || '').join('')}</i></span>`)
     .join(`<span class="arr">${S.dir < 0 ? '←' : '→'}</span>`);
 
   const drawer = S.players.find(p => p.id === S.drawer);
   const changed = S.draws !== lastDraw;
   const isNew = lastDraw !== null && changed && !!S.card;
-  if (changed) { secOpen = false; stake = 2; }
+  if (changed) { secOpen = false; stake = 2; picked = []; }
   if (S.card) {
     const R = ruleOf(S.card);
     if (changed) {
@@ -624,18 +693,18 @@ function render() {
   }
   lastDraw = S.draws;
 
-  // Le piocheur d'une carte secrète récupère son secret s'il ne l'a pas (ex. page rechargée)
-  if (SECRETS.includes(S.card) && S.drawer === me && !(SEC && SEC.d === S.draws) && askedSec !== S.draws) {
-    askedSec = S.draws;
+  // Je récupère le texte de mes missions secrètes si je ne l'ai pas (ex. page rechargée)
+  const missing = (S.effects || []).filter(e => e.priv && e.who.includes(me) && !SEC[e.id]).map(e => e.id).join();
+  if (missing && askedSec !== missing) {
+    askedSec = missing;
     post('secret').catch(() => {});
   }
   renderMini(drawer);
 
-  if (S.totem) {
-    const tours = Math.ceil(S.totem.left / Math.max(1, S.players.length));
-    $('totem').innerHTML = `🗿 <b>${esc(S.totem.holder)}</b> porte le totem · encore ${tours} tour${tours > 1 ? 's' : ''}`;
-    $('totem').classList.remove('hide');
-  } else $('totem').classList.add('hide');
+  // Mes malus, toujours visibles sur ma page
+  const mineHtml = '<b>🎯 Tes malus</b>' + malusList(me);
+  if ($('mine').dataset.h !== mineHtml) { $('mine').innerHTML = mineHtml; $('mine').dataset.h = mineHtml; }
+  renderSheet();
 
   const myTurn = !!cur && cur.id === me;
   drawDeck(myTurn);
@@ -651,7 +720,7 @@ function render() {
 async function post(a, data = {}) {
   const r = await fetch('/action/' + a, { method: 'POST', body: JSON.stringify({ id: me, ...data }) });
   const j = await r.json();
-  if (j.secret && j.state) SEC = { d: j.state.draws, t: j.secret };
+  if (j.secrets) SEC = { ...SEC, ...j.secrets };
   if (j.state) apply(j.state); // pas besoin d'attendre la mise à jour générale
   if (j.error) alert(j.error);
   return j;
@@ -694,10 +763,22 @@ $('lobbyList').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (b && confirm('Retirer ce joueur ?')) post('kick', { target: b.dataset.k });
 };
+// Touche un prénom : sa fiche de malus
+$('players').onclick = e => { const p = e.target.closest('[data-p]'); if (p) { sheetFor = p.dataset.p; renderSheet(); } };
+document.addEventListener('click', e => { const s = e.target.closest('.spoil'); if (s) s.classList.toggle('open'); });
+$('sheet').onclick = e => { if (e.target === $('sheet') || e.target.id === 'sheetX') { sheetFor = null; renderSheet(); } };
+$('mini').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'tinput') post('choose', { txt: e.target.value }); };
 $('mini').onclick = e => {
   const b = e.target.closest('button,[data-s]');
   if (!b) return;
-  if (b.dataset.t) post('totem', { target: b.dataset.t });
+  if (b.dataset.t) { // choix des joueurs visés
+    const t = b.dataset.t;
+    if (CHOICE[S.card] > 1) {
+      picked = picked.includes(t) ? picked.filter(x => x !== t) : [...picked, t].slice(-2);
+      if (picked.length === 2) post('choose', { targets: picked }); else render();
+    } else post('choose', { targets: [t] });
+  }
+  else if (b.dataset.x) post('choose', { txt: $('tinput').value });
   else if (b.dataset.k) { stake = +b.dataset.k; render(); }
   else if (b.dataset.b) post('bet', { stake, side: b.dataset.b });
   else if (b.dataset.r) post('reroll');
@@ -735,7 +816,11 @@ WORDS = ['ornithorynque', 'pédalo', 'raclette', 'trottinette', 'moustache', 'ha
 # Mots interdits du Mouchard (des mots que tout le monde dit sans y penser)
 TICS = ['genre', 'attends', 'grave', 'en vrai', 'du coup', 'carrément', 'ouais', "j'avoue",
         'trop', 'sérieux', 'bref', 'vas-y', 'non mais', 'franchement']
-SECRET_ROLES = ('espion', 'imitateur', 'mouchard')
+# Malus qui durent : rôle -> nombre de tours
+ROUNDS = {'bouffon': 1, 'reine': 2, 'sorciere': 1, 'roi': 3, 'totem': 2, 'mime': 1,
+          'ralenti': 1, 'espion': 1, 'imitateur': 1, 'mouchard': 2}
+CHOICE = {'reine': 2, 'sorciere': 1, 'totem': 1, 'mime': 1}  # le piocheur choisit qui (nombre de joueurs)
+TEXT = ('bouffon', 'roi')  # le piocheur peut écrire l'accent / la règle
 
 
 def new_deck():
@@ -745,8 +830,15 @@ def new_deck():
 
 
 def fresh(started):
-    return dict(deck=new_deck(), card=None, drawer=None, totem=None, turn=0, started=started,
-                dir=1, streak=0, game=None, secret=None)
+    # effects : malus en cours {id, kind, who (liste d'ids, None = tout le monde), by, left (pioches restantes), txt, priv}
+    # priv : textes secrets des malus privés (jamais envoyés aux autres)
+    return dict(deck=new_deck(), card=None, drawer=None, turn=0, started=started,
+                dir=1, streak=0, game=None, effects=[], priv={})
+
+
+def my_secrets(me):
+    return {e['id']: state['priv'][e['id']] for e in state['effects']
+            if e['priv'] and me['id'] in e['who'] and e['id'] in state['priv']}
 
 
 state = {'players': [], 'draws': 0}  # draws : numéro de la pioche (sert aux animations)
@@ -759,7 +851,7 @@ version = 0
 def public_obj():
     s = dict(state)
     s['left'] = len(s.pop('deck'))
-    s.pop('secret')  # le secret n'est envoyé qu'au joueur qui a pioché
+    s.pop('priv')  # les secrets ne sont envoyés qu'à leur propriétaire
     s['v'] = version  # numéro de mise à jour : le téléphone ignore les états plus anciens
     return s
 
@@ -785,7 +877,15 @@ def act(a, body):
     if a == 'leave':
         if idx < 0:
             return {}
-        ps.pop(idx)
+        gone = ps.pop(idx)['id']
+        keep = []
+        for e in state['effects']:  # ses malus disparaissent avec lui
+            if e['who'] is not None:
+                e['who'] = [x for x in e['who'] if x != gone]
+            if e['who'] == [] or (e['kind'] == 'reine' and len(e['who']) < 2) or (e['kind'] == 'mime' and e['by'] == gone):
+                continue
+            keep.append(e)
+        state['effects'] = keep
         if idx < state['turn']:
             state['turn'] -= 1
         if state['turn'] >= len(ps):
@@ -801,13 +901,13 @@ def act(a, body):
             return {'error': "Ce n'est pas ton tour"}
         if not state['deck']:
             state['deck'] = new_deck()
-        if state['totem']:
-            state['totem']['left'] -= 1
-            if state['totem']['left'] <= 0:
-                state['totem'] = None
+        for e in state['effects']:  # chaque pioche use les malus en cours
+            e['left'] -= 1
+        state['effects'] = [e for e in state['effects'] if e['left'] > 0]
+        state['priv'] = {k: v for k, v in state['priv'].items() if any(e['id'] == k for e in state['effects'])}
         again = state['card'] == 'bis' and state['drawer'] == me['id']
         card = state['deck'].pop()
-        state.update(card=card, drawer=me['id'], game=None, secret=None,
+        state.update(card=card, drawer=me['id'], game=None,
                      streak=state['streak'] + 1 if again else 1)
         state['draws'] += 1
         others = [p for p in ps if p is not me] or [me]
@@ -823,15 +923,38 @@ def act(a, body):
             state['game'] = {'tid': t['id'], 'target': t['name'], 'n': random.randint(1, 4), 'rerolled': False}
         elif card == 'pirouette':
             state['dir'] = -state['dir']
-        if secret:
-            state['secret'] = {'d': state['draws'], 't': secret}
+        eid = 'e%d' % state['draws']
+        if card in TEXT:  # malus pour tout le monde
+            state['effects'].append({'id': eid, 'kind': card, 'who': None, 'by': me['id'],
+                                     'left': ROUNDS[card] * len(ps), 'txt': '', 'priv': False})
+        elif card == 'ralenti' or secret:  # malus (ou mission secrète) du piocheur
+            state['effects'].append({'id': eid, 'kind': card, 'who': [me['id']], 'by': me['id'],
+                                     'left': ROUNDS[card] * len(ps), 'txt': '', 'priv': bool(secret)})
+            if secret:
+                state['priv'][eid] = secret
         if card != 'bis':  # Bis : le même joueur rejoue
             state['turn'] = (state['turn'] + state['dir']) % len(ps)
-        return {'secret': secret} if secret else {}
-    if a == 'secret':  # le piocheur redemande son secret (ex. page rechargée)
-        s = state['secret']
-        if me and s and state['drawer'] == me['id'] and s['d'] == state['draws']:
-            return {'secret': s['t']}
+        return {'secrets': my_secrets(me)} if secret else {}
+    if a == 'secret':  # un joueur redemande ses secrets (ex. page rechargée)
+        return {'secrets': my_secrets(me)} if me else {}
+    if a == 'choose':  # le piocheur désigne les joueurs visés, ou écrit l'accent / la règle
+        c = state['card']
+        if not me or state['drawer'] != me['id'] or (c not in CHOICE and c not in TEXT):
+            return {'error': 'Impossible'}
+        eid = 'e%d' % state['draws']
+        if c in TEXT:
+            for e in state['effects']:
+                if e['id'] == eid:
+                    e['txt'] = str(body.get('txt') or '').strip()[:60]
+            return {}
+        raw = body.get('targets')
+        ids = [t for t in dict.fromkeys(raw if isinstance(raw, list) else []) if any(p['id'] == t for p in ps)]
+        if len(ids) != CHOICE[c] or (c != 'reine' and me['id'] in ids):
+            return {'error': 'Choisis %d joueur%s' % (CHOICE[c], 's' if CHOICE[c] > 1 else '')}
+        # un nouveau choix remplace l'ancien ; un seul totem à la fois
+        state['effects'] = [e for e in state['effects'] if e['id'] != eid and not (c == 'totem' and e['kind'] == 'totem')]
+        state['effects'].append({'id': eid, 'kind': c, 'who': ids, 'by': me['id'],
+                                 'left': ROUNDS[c] * len(ps), 'txt': '', 'priv': False})
         return {}
     if a == 'bet':  # Pile ou Fesse
         if not me or state['card'] != 'pile' or state['drawer'] != me['id'] or state['game']:
@@ -855,12 +978,6 @@ def act(a, body):
     if a == 'skip':
         if ps:
             state['turn'] = (state['turn'] + state['dir']) % len(ps)
-        return {}
-    if a == 'totem':
-        target = next((p for p in ps if p['id'] == body.get('target')), None)
-        if not me or state['card'] != 'totem' or state['drawer'] != me['id'] or not target:
-            return {'error': 'Impossible'}
-        state['totem'] = {'holder': target['name'], 'left': 2 * len(ps)}  # 2 tours
         return {}
     if a == 'reset':  # nouvelle partie : retour au salon
         state.update(fresh(False))
