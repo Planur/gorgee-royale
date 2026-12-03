@@ -523,7 +523,7 @@ const avatar = (i, extra = '', cls = '') => `<span class="av ${cls}" style="--c:
 /* ---------- Les cartes : nom, couleur, règle (t), détail (m) et dessin (a) ---------- */
 const ROLES = {
   bouffon: { n: 'Le Bouffon', c: '#7b2ff7', r: '#9d6bff',
-    t: "Impose un accent à tout le monde pendant 1 tour. Qui l'oublie boit 1 gorgée.",
+    t: "Impose un accent à tout le monde pendant 1 tour. Qui l'oublie boit 2 gorgées.",
     a: () => clown({ hat: 'jester', eyes: 'open', mouth: 'laugh' }) + bottle(166, 170, 22, '#3ddc84') + bubble(40, 30, '¡Olé!', 66) },
   voleur: { n: 'Le Voleur', c: '#14b8a6', r: '#43d6c4',
     t: 'Choisis ta victime : pendant 2 tours, chaque gorgée que tu dois boire, c’est elle qui la boit à ta place.',
@@ -538,13 +538,13 @@ const ROLES = {
     m: 'Pas de verbe conjugué ni de petits mots (je, le, est, de…). Ex : « Toi… boire… maintenant ! » · Chaque phrase normale = 2 gorgées.',
     a: () => clown({ hat: 'witch', eyes: 'sly', mouth: 'evil', hair: '#ff8c1a', face: '#e6ffd9' }) + bottle(166, 168, 18, '#7b2ff7', { lab: 'BOUH' }) + at(34, 166, 1, 0, P.ball()) + bubble(52, 28, 'MOI… SOIF !', 98, 12) },
   roi: { n: 'Le Roi juste', c: '#ffb703', r: '#ffd23f',
-    t: "Crée une règle pour 3 tours (ex. pas de prénoms). Qui l'enfreint boit 1 gorgée.",
+    t: "Crée une règle pour 3 tours (ex. pas de prénoms). Qui l'enfreint boit 2 gorgées.",
     a: () => clown({ hat: 'crown', eyes: 'happy', mouth: 'grin', hair: '#ff2b4a' }) + at(166, 164, 1.1, -15, P.scroll()) + bottle(34, 168, -20, '#2ec4ff') },
   tyran: { n: 'Le Tyran', c: '#ff2b4a', r: '#ff6b81',
     t: "Impose un gage à un joueur. S'il refuse, il boit 2 gorgées.",
     a: () => clown({ hat: 'horns', eyes: 'angry', mouth: 'evil', hair: '#1d0f2b' }) + at(168, 150, 1.3, 20, P.trident()) + at(30, 168, 1, 0, P.flame()) + at(56, 186, .7, 0, P.flame()) },
   heros: { n: 'Le Héros', c: '#2ec4ff', r: '#7fdcff',
-    t: 'Tout le monde boit 1 gorgée, sauf toi.',
+    t: 'Tout le monde boit 2 gorgées, sauf toi.',
     a: () => clown({ acc: 'mask', maskc: '#ffd23f', eyes: 'none', mouth: 'grin', hair: '#ff2b4a' }) + at(166, 162, 1.2, 0, P.trophy()) +
       bottle(28, 172, -12, '#3ddc84', { k: .7 }) + bottle(52, 184, 8, '#ff5fa2', { k: .6 }) + spark(168, 40, 12) + spark(32, 46, 9) + spark(150, 18, 6) },
   duel: { n: 'Le Duel', c: '#ff8c1a', r: '#ffb057',
@@ -578,10 +578,10 @@ const ROLES = {
     a: () => clown({ hat: 'cone', hatc: '#ffd23f', eyes: 'googly', mouth: 'laugh', hair: '#2ec4ff' }) + wheel(160, 160, 32) + bottle(30, 170, -18, '#3ddc84') },
   ralenti: { n: 'Le Ralenti', c: '#06b6d4', r: '#67e8f9',
     t: 'Pendant un tour complet, tu réagis à tout avec 3 secondes de retard, rires compris.',
-    m: 'Chaque réaction immédiate : 1 gorgée.',
+    m: 'Chaque réaction immédiate : 2 gorgées.',
     a: () => clown({ eyes: 'sleepy', mouth: 'wavy', acc: 'zzz', hair: '#ff8c1a' }) + at(40, 172, 1.1, 0, P.snail()) + bottle(168, 172, 30, '#ff2b4a') },
   mime: { n: 'Le Mime', c: '#1d0f2b', r: '#f1f5f9', tc: '#ffffff',
-    t: 'Choisis un joueur : pendant 1 tour, il copie tous tes gestes. Chaque oubli : 1 gorgée.',
+    t: 'Choisis un joueur : pendant 1 tour, il copie tous tes gestes. Chaque oubli : 2 gorgées.',
     a: () => clown({ hat: 'beret', eyes: 'open', mouth: 'zip', hair: 'none', face: '#ffffff' }) + at(100, 180, .9, 0, P.gloves()) + bottle(168, 168, 20, '#ff2b4a', { k: .8 }) + bottle(32, 168, -20, '#2ec4ff', { k: .8 }) },
   texto: { n: 'Le Texto gênant', c: '#ec4899', r: '#f9a8d4',
     t: 'Ton voisin de gauche choisit une de tes 10 dernières conversations : envoie « tu me manques… »… ou bois 10 gorgées.',
@@ -594,28 +594,29 @@ const ROLES = {
     m: 'Ta carte suivante compte DOUBLE : toutes ses gorgées ×2. Retomber sur Bis = cul sec.',
     a: () => clown({ hat: 'cone', hatc: '#ff2b4a', eyes: 'stars', mouth: 'laugh', hair: '#7b2ff7' }) + bottle(36, 176, -24, '#3ddc84', { pop: true }) + bubble(156, 30, 'BIS !', 66) + spark(170, 150, 10) + spark(150, 180, 7) + spark(184, 120, 6) },
   pirouette: { n: 'La Pirouette', c: '#8b5cf6', r: '#a78bfa',
-    t: 'Le sens du jeu s’inverse ! Le dernier à crier « PIROUETTE ! » boit 1 gorgée.',
+    t: 'Le sens du jeu s’inverse ! Le dernier à crier « PIROUETTE ! » boit 2 gorgées.',
+    m: 'Le piocheur boit 1 gorgée d’office.',
     a: () => `<path d="M30 100a70 70 0 1 1 140 0a58 58 0 1 1-116 0a46 46 0 1 1 92 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7"/>` +
       clown({ hat: 'cone', hatc: '#3ddc84', eyes: 'googly', mouth: 'tongue', hair: '#ff8c1a', rot: 150, y: 104 }) + at(34, 34, .9, 0, P.spiral()) + bottle(166, 44, 160, '#ff2b4a') },
   jongleur: { n: 'Le Jongleur', c: '#10b981', r: '#6ee7b7',
     t: 'Choisis un thème (marques de bière, pays…). Chacun son tour cite un mot du thème.',
-    m: 'Le premier qui sèche ou répète un mot boit 4 gorgées.',
+    m: 'Le premier qui sèche ou répète un mot boit 4 gorgées. Le piocheur boit 1 gorgée d’office.',
     a: () => clown({ hat: 'cone', hatc: '#ff8c1a', eyes: 'googly', mouth: 'laugh', hair: '#3ddc84' }) + `<circle cx="40" cy="40" r="11" fill="#ff2b4a" ${SW}/><circle cx="100" cy="14" r="11" fill="#ffd23f" ${SW}/><circle cx="160" cy="40" r="11" fill="#2ec4ff" ${SW}/>` + bottle(168, 172, 22, '#ff2b4a', { k: .8 }) },
   funambule: { n: 'Le Funambule', c: '#0ea5e9', r: '#7dd3fc',
     t: '« Je n’ai jamais… » : complète la phrase à voix haute.',
-    m: 'Tous ceux qui l’ont déjà fait boivent 1 gorgée.',
+    m: 'Tous ceux qui l’ont déjà fait boivent 2 gorgées. Le piocheur boit 1 gorgée d’office.',
     a: () => `<path d="M0 150Q100 166 200 150" fill="none" stroke="#fff" stroke-width="4"/>` + clown({ hat: 'top', eyes: 'open', mouth: 'o', acc: 'sweat', hair: '#ff5fa2' }) + `<path d="M20 120L180 100" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>` },
   ventriloque: { n: 'Le Ventriloque', c: '#a855f7', r: '#d8b4fe',
     t: 'Choisis un joueur : pendant 1 tour, c’est toi qui réponds à sa place.',
-    m: 'S’il répond lui-même : 1 gorgée pour lui.',
+    m: 'S’il répond lui-même : 2 gorgées pour lui.',
     a: () => clown({ hat: 'top', eyes: 'happy', mouth: 'zip', hair: '#7b2ff7' }) + bubble(156, 30, 'Bla !', 66) + bottle(34, 172, -18, '#ffd23f') },
   loyal: { n: 'Monsieur Loyal', c: '#dc2626', r: '#f87171',
     t: 'Le maître de piste invente une règle express pour tout le monde, pendant 1 tour seulement.',
-    m: 'Chaque infraction : 1 gorgée.',
+    m: 'Chaque infraction : 2 gorgées.',
     a: () => clown({ hat: 'top', eyes: 'open', mouth: 'laugh', acc: 'groucho', hair: 'none' }) + bubble(150, 30, 'Mesdames…', 84, 13) + bottle(170, 172, 22, '#3ddc84') },
   couteaux: { n: 'Le Lanceur de couteaux', c: '#64748b', r: '#cbd5e1',
     t: 'Pose une question « Qui de nous est le plus… ? ». À « 3 », tout le monde pointe quelqu’un.',
-    m: 'Le plus désigné boit 2 gorgées (égalité : tous les ex æquo boivent).',
+    m: 'Le plus désigné boit 3 gorgées (égalité : tous les ex æquo boivent).',
     a: () => `<circle cx="100" cy="100" r="78" fill="#ff2b4a" ${SW}/><circle cx="100" cy="100" r="52" fill="#fff"/><circle cx="100" cy="100" r="26" fill="#ff2b4a"/>` + clown({ eyes: 'googly', mouth: 'o', acc: 'sweat', hair: '#ffd23f' }) + `<path d="M20 30L48 52M180 30L152 52M24 176L50 156" stroke="#d6dde6" stroke-width="6" stroke-linecap="round"/>` },
   tirage: { n: 'Le Tirage au sort', c: '#f97316', r: '#fdba74',
     t: 'L’appli désigne 2 joueurs au hasard : ils trinquent et boivent ensemble.',
@@ -623,11 +624,11 @@ const ROLES = {
     a: () => clown({ hat: 'cone', hatc: '#ff5fa2', eyes: 'stars', mouth: 'laugh', hair: '#2ec4ff' }) + bottle(40, 160, 30, '#3ddc84') + bottle(160, 160, -30, '#ff2b4a') + spark(100, 168, 10) },
   fakir: { n: 'Le Fakir', c: '#b45309', r: '#fbbf24',
     t: 'Vérité ou gorgées : le groupe te pose une question, tu y réponds sincèrement.',
-    m: 'Refus de répondre : 6 gorgées.',
+    m: 'Refus de répondre : 6 gorgées. Le piocheur boit 1 gorgée d’office.',
     a: () => clown({ hat: 'fedora', eyes: 'sleepy', mouth: 'wavy', hair: '#1d0f2b' }) + `<path d="M30 190V176M50 190V176M70 190V176M130 190V176M150 190V176M170 190V176" stroke="#d6dde6" stroke-width="4"/>` + bubble(156, 30, '?!', 50) },
   barbe: { n: 'La Barbe à papa', c: '#f472b6', r: '#fbcfe8',
     t: 'Jusqu’à ton prochain tour, tu parles avec une voix ultra aiguë.',
-    m: 'Voix normale : 1 gorgée.',
+    m: 'Voix normale : 2 gorgées.',
     a: () => clown({ hat: 'cone', hatc: '#fbcfe8', eyes: 'happy', mouth: 'o', blush: true, hair: '#ff5fa2' }) + `<path d="M160 190V140" stroke="#fff4d6" stroke-width="5"/><circle cx="160" cy="124" r="24" fill="#fbcfe8" ${SW}/>` },
   hypno: { n: 'L’Hypnotiseur', c: '#4f46e5', r: '#a5b4fc',
     t: 'Choisis un joueur et fixez-vous dans les yeux.',
@@ -635,7 +636,7 @@ const ROLES = {
     a: () => at(40, 40, 1.1, 0, P.spiral()) + clown({ hat: 'top', eyes: 'googly', mouth: 'wavy', hair: '#7b2ff7' }) + at(160, 40, 1.1, 0, P.spiral()) },
   equilibriste: { n: 'L’Équilibriste', c: '#14b8a6', r: '#5eead4',
     t: 'Jusqu’à ton prochain tour, tu bois uniquement avec ta main non dominante.',
-    m: 'Oubli : 1 gorgée.',
+    m: 'Oubli : 2 gorgées.',
     a: () => clown({ hat: 'beret', eyes: 'open', mouth: 'zip', hair: '#ff8c1a', rot: -8 }) + bottle(166, 60, 10, '#ffd23f') + bottle(34, 170, -18, '#ff2b4a') },
 };
 const SECRETS = ['espion', 'imitateur'];
@@ -673,18 +674,18 @@ const nm = id => { const p = S.players.find(x => x.id === id); return p ? esc(p.
 function malus(e, pid) {
   const by = nm(e.by), self = pid === me;
   switch (e.kind) {
-    case 'bouffon': return e.txt ? `Parle avec l'accent <b>${esc(e.txt)}</b>. Oubli = 1 gorgée.` : `Parle avec l'accent imposé par ${by}. Oubli = 1 gorgée.`;
-    case 'roi': return e.txt ? `Règle du roi : <b>« ${esc(e.txt)} »</b>. Infraction = 1 gorgée.` : `Respecte la règle de ${by}. Infraction = 1 gorgée.`;
+    case 'bouffon': return e.txt ? `Parle avec l'accent <b>${esc(e.txt)}</b>. Oubli = 2 gorgées.` : `Parle avec l'accent imposé par ${by}. Oubli = 2 gorgées.`;
+    case 'roi': return e.txt ? `Règle du roi : <b>« ${esc(e.txt)} »</b>. Infraction = 2 gorgées.` : `Respecte la règle de ${by}. Infraction = 2 gorgées.`;
     case 'reine': return `Lié${self ? '' : '(e)'} à <b>${e.who.filter(x => x !== pid).map(nm).join(', ')}</b> : quand l'un boit, l'autre boit aussi.`;
     case 'sorciere': return 'Parle en homme des cavernes : des mots seuls, pas de phrase, pas de verbe conjugué ni de petits mots (je, le, est…). Ex : « Toi… boire ! ». Phrase normale = 2 gorgées.';
     case 'voleur': return self && e.by === me ? `Tes gorgées sont bues par <b>${e.who.map(nm).join(', ')}</b>.` : `Chaque gorgée que <b>${by}</b> doit boire, c’est toi qui la bois.`;
     case 'totem': return "Porte le totem : petite gorgée dès qu'un autre joueur boit.";
-    case 'mime': return `Copie tous les gestes de <b>${by}</b>. Oubli = 1 gorgée.`;
-    case 'loyal': return e.txt ? `Règle de Monsieur Loyal : <b>« ${esc(e.txt)} »</b>. Infraction = 1 gorgée.` : `Respecte la règle de ${by}. Infraction = 1 gorgée.`;
-    case 'ventriloque': return `<b>${by}</b> répond à ta place. Si tu réponds toi-même : 1 gorgée.`;
-    case 'barbe': return 'Parle avec une voix ultra aiguë. Voix normale = 1 gorgée.';
-    case 'equilibriste': return 'Bois uniquement de la main non dominante. Oubli = 1 gorgée.';
-    case 'ralenti': return 'Réagit à tout avec 3 secondes de retard. Réaction immédiate = 1 gorgée.';
+    case 'mime': return `Copie tous les gestes de <b>${by}</b>. Oubli = 2 gorgées.`;
+    case 'loyal': return e.txt ? `Règle de Monsieur Loyal : <b>« ${esc(e.txt)} »</b>. Infraction = 2 gorgées.` : `Respecte la règle de ${by}. Infraction = 2 gorgées.`;
+    case 'ventriloque': return `<b>${by}</b> répond à ta place. Si tu réponds toi-même : 2 gorgées.`;
+    case 'barbe': return 'Parle avec une voix ultra aiguë. Voix normale = 2 gorgées.';
+    case 'equilibriste': return 'Bois uniquement de la main non dominante. Oubli = 2 gorgées.';
+    case 'ralenti': return 'Réagit à tout avec 3 secondes de retard. Réaction immédiate = 2 gorgées.';
   }
   // missions secrètes : le texte n'est visible que par son propriétaire
   return self && SEC[e.id] ? `Mission secrète (touche pour voir) : <b class="spoil">${esc(SEC[e.id])}</b>` : 'Mission secrète (cachée)';
