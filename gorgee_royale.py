@@ -393,6 +393,7 @@ const P = {
 const ICP = {
   bouffon: () => `<g transform="scale(.42) translate(-100 -50)">${HATS.jester()}</g>`,
   reine: P.hearts, sorciere: P.ball, roi: P.scroll, totem: () => at(0, 0, .9, 0, P.moai()), mime: P.gloves, ralenti: () => at(-2, 0, .85, 0, P.snail()),
+  ventriloque: P.masks, loyal: P.scroll, barbe: () => P.heart('#fbcfe8'), equilibriste: () => at(0, 4, .44, 18, bottle(0, 0, 0, '#3ddc84', { pop: 0 })),
   espion: P.loupe, imitateur: P.masks, mouchard: P.ear, voleur: () => at(0, -2, .95, 0, P.bag()),
 };
 const icon = (k, s = 22) => `<svg class="mi" viewBox="-24 -24 48 48" width="${s}" height="${s}">${(ICP[k] || (() => star(0, 0, 14, '#ffd23f')))()}</svg>`;
@@ -596,17 +597,57 @@ const ROLES = {
     t: 'Le sens du jeu s’inverse ! Le dernier à crier « PIROUETTE ! » boit 1 gorgée.',
     a: () => `<path d="M30 100a70 70 0 1 1 140 0a58 58 0 1 1-116 0a46 46 0 1 1 92 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7"/>` +
       clown({ hat: 'cone', hatc: '#3ddc84', eyes: 'googly', mouth: 'tongue', hair: '#ff8c1a', rot: 150, y: 104 }) + at(34, 34, .9, 0, P.spiral()) + bottle(166, 44, 160, '#ff2b4a') },
+  jongleur: { n: 'Le Jongleur', c: '#10b981', r: '#6ee7b7',
+    t: 'Choisis un thème (marques de bière, pays…). Chacun son tour cite un mot du thème.',
+    m: 'Le premier qui sèche ou répète un mot boit 4 gorgées.',
+    a: () => clown({ hat: 'cone', hatc: '#ff8c1a', eyes: 'googly', mouth: 'laugh', hair: '#3ddc84' }) + `<circle cx="40" cy="40" r="11" fill="#ff2b4a" ${SW}/><circle cx="100" cy="14" r="11" fill="#ffd23f" ${SW}/><circle cx="160" cy="40" r="11" fill="#2ec4ff" ${SW}/>` + bottle(168, 172, 22, '#ff2b4a', { k: .8 }) },
+  funambule: { n: 'Le Funambule', c: '#0ea5e9', r: '#7dd3fc',
+    t: '« Je n’ai jamais… » : complète la phrase à voix haute.',
+    m: 'Tous ceux qui l’ont déjà fait boivent 1 gorgée.',
+    a: () => `<path d="M0 150Q100 166 200 150" fill="none" stroke="#fff" stroke-width="4"/>` + clown({ hat: 'top', eyes: 'open', mouth: 'o', acc: 'sweat', hair: '#ff5fa2' }) + `<path d="M20 120L180 100" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>` },
+  ventriloque: { n: 'Le Ventriloque', c: '#a855f7', r: '#d8b4fe',
+    t: 'Choisis un joueur : pendant 1 tour, c’est toi qui réponds à sa place.',
+    m: 'S’il répond lui-même : 1 gorgée pour lui.',
+    a: () => clown({ hat: 'top', eyes: 'happy', mouth: 'zip', hair: '#7b2ff7' }) + bubble(156, 30, 'Bla !', 66) + bottle(34, 172, -18, '#ffd23f') },
+  loyal: { n: 'Monsieur Loyal', c: '#dc2626', r: '#f87171',
+    t: 'Le maître de piste invente une règle express pour tout le monde, pendant 1 tour seulement.',
+    m: 'Chaque infraction : 1 gorgée.',
+    a: () => clown({ hat: 'top', eyes: 'open', mouth: 'laugh', acc: 'groucho', hair: 'none' }) + bubble(150, 30, 'Mesdames…', 84, 13) + bottle(170, 172, 22, '#3ddc84') },
+  couteaux: { n: 'Le Lanceur de couteaux', c: '#64748b', r: '#cbd5e1',
+    t: 'Pose une question « Qui de nous est le plus… ? ». À « 3 », tout le monde pointe quelqu’un.',
+    m: 'Le plus désigné boit 2 gorgées (égalité : tous les ex æquo boivent).',
+    a: () => `<circle cx="100" cy="100" r="78" fill="#ff2b4a" ${SW}/><circle cx="100" cy="100" r="52" fill="#fff"/><circle cx="100" cy="100" r="26" fill="#ff2b4a"/>` + clown({ eyes: 'googly', mouth: 'o', acc: 'sweat', hair: '#ffd23f' }) + `<path d="M20 30L48 52M180 30L152 52M24 176L50 156" stroke="#d6dde6" stroke-width="6" stroke-linecap="round"/>` },
+  tirage: { n: 'Le Tirage au sort', c: '#f97316', r: '#fdba74',
+    t: 'L’appli désigne 2 joueurs au hasard : ils trinquent et boivent ensemble.',
+    m: 'Bras dessus, bras dessous, 2 gorgées chacun.',
+    a: () => clown({ hat: 'cone', hatc: '#ff5fa2', eyes: 'stars', mouth: 'laugh', hair: '#2ec4ff' }) + bottle(40, 160, 30, '#3ddc84') + bottle(160, 160, -30, '#ff2b4a') + spark(100, 168, 10) },
+  fakir: { n: 'Le Fakir', c: '#b45309', r: '#fbbf24',
+    t: 'Vérité ou gorgées : le groupe te pose une question, tu y réponds sincèrement.',
+    m: 'Refus de répondre : 6 gorgées.',
+    a: () => clown({ hat: 'fedora', eyes: 'sleepy', mouth: 'wavy', hair: '#1d0f2b' }) + `<path d="M30 190V176M50 190V176M70 190V176M130 190V176M150 190V176M170 190V176" stroke="#d6dde6" stroke-width="4"/>` + bubble(156, 30, '?!', 50) },
+  barbe: { n: 'La Barbe à papa', c: '#f472b6', r: '#fbcfe8',
+    t: 'Jusqu’à ton prochain tour, tu parles avec une voix ultra aiguë.',
+    m: 'Voix normale : 1 gorgée.',
+    a: () => clown({ hat: 'cone', hatc: '#fbcfe8', eyes: 'happy', mouth: 'o', blush: true, hair: '#ff5fa2' }) + `<path d="M160 190V140" stroke="#fff4d6" stroke-width="5"/><circle cx="160" cy="124" r="24" fill="#fbcfe8" ${SW}/>` },
+  hypno: { n: 'L’Hypnotiseur', c: '#4f46e5', r: '#a5b4fc',
+    t: 'Choisis un joueur et fixez-vous dans les yeux.',
+    m: 'Le premier qui rit ou détourne le regard boit 5 gorgées.',
+    a: () => at(40, 40, 1.1, 0, P.spiral()) + clown({ hat: 'top', eyes: 'googly', mouth: 'wavy', hair: '#7b2ff7' }) + at(160, 40, 1.1, 0, P.spiral()) },
+  equilibriste: { n: 'L’Équilibriste', c: '#14b8a6', r: '#5eead4',
+    t: 'Jusqu’à ton prochain tour, tu bois uniquement avec ta main non dominante.',
+    m: 'Oubli : 1 gorgée.',
+    a: () => clown({ hat: 'beret', eyes: 'open', mouth: 'zip', hair: '#ff8c1a', rot: -8 }) + bottle(166, 60, 10, '#ffd23f') + bottle(34, 170, -18, '#ff2b4a') },
 };
 const SECRETS = ['espion', 'imitateur'];
-const CHOICE = { reine: 2, sorciere: 1, totem: 1, mime: 1, voleur: 1 }; // le piocheur désigne qui subit le malus
-const TEXTC = { bouffon: 'Quel accent ? (ex. italien)', roi: 'Ta règle (ex. pas de prénoms)' };
+const CHOICE = { reine: 2, sorciere: 1, totem: 1, mime: 1, voleur: 1, ventriloque: 1 }; // le piocheur désigne qui subit le malus
+const TEXTC = { bouffon: 'Quel accent ? (ex. italien)', roi: 'Ta règle (ex. pas de prénoms)', loyal: 'Ta règle express (1 tour)' };
 
 /* ---------- Malus en cours : ce que doit faire le joueur qui l'a ---------- */
 // Nombre d'exemplaires de chaque carte (comme DECK du serveur)
-const NB = { bouffon: 2, voleur: 2, reine: 2, sorciere: 2, roi: 1, totem: 1, tyran: 2, heros: 2, duel: 2, espion: 2, imitateur: 1, mouchard: 1, pile: 2, roue: 2, ralenti: 1, mime: 2, texto: 1, bis: 1, pirouette: 2 };
-const DUR = { bouffon: 1, reine: 2, sorciere: 2, roi: 3, totem: 2, mime: 1, voleur: 2, ralenti: 1, espion: 1, imitateur: 1 }; // comme ROUNDS du serveur
+const NB = { bouffon: 2, voleur: 1, reine: 2, sorciere: 2, roi: 1, totem: 2, tyran: 2, heros: 2, duel: 2, espion: 2, imitateur: 2, mouchard: 2, pile: 2, roue: 2, ralenti: 1, mime: 2, texto: 1, bis: 2, pirouette: 2, jongleur: 2, funambule: 2, ventriloque: 2, loyal: 1, couteaux: 2, tirage: 3, fakir: 2, barbe: 2, hypno: 1, equilibriste: 1 };
+const DUR = { bouffon: 1, reine: 2, sorciere: 2, roi: 3, totem: 2, mime: 1, voleur: 2, ralenti: 1, espion: 1, imitateur: 1, ventriloque: 1, loyal: 1, barbe: 1, equilibriste: 1 }; // comme ROUNDS du serveur
 // Alerte quand un autre joueur me colle un malus
-const ALERT_T = { reine: "t'a lié à un autre joueur !", sorciere: "t'a jeté un sort !", totem: "t'a donné le totem !", mime: 'a fait de toi son mime !', voleur: 'te fait boire à sa place !',
+const ALERT_T = { reine: "t'a lié à un autre joueur !", sorciere: "t'a jeté un sort !", totem: "t'a donné le totem !", mime: 'a fait de toi son mime !', voleur: 'te fait boire à sa place !', ventriloque: 'répond à ta place !', loyal: 'a créé une règle express !',
   bouffon: 'impose un accent à tout le monde !', roi: 'a créé une règle pour tout le monde !' };
 const alerted = new Set();
 let alertFor = null;
@@ -639,6 +680,10 @@ function malus(e, pid) {
     case 'voleur': return self && e.by === me ? `Tes gorgées sont bues par <b>${e.who.map(nm).join(', ')}</b>.` : `Chaque gorgée que <b>${by}</b> doit boire, c’est toi qui la bois.`;
     case 'totem': return "Porte le totem : petite gorgée dès qu'un autre joueur boit.";
     case 'mime': return `Copie tous les gestes de <b>${by}</b>. Oubli = 1 gorgée.`;
+    case 'loyal': return e.txt ? `Règle de Monsieur Loyal : <b>« ${esc(e.txt)} »</b>. Infraction = 1 gorgée.` : `Respecte la règle de ${by}. Infraction = 1 gorgée.`;
+    case 'ventriloque': return `<b>${by}</b> répond à ta place. Si tu réponds toi-même : 1 gorgée.`;
+    case 'barbe': return 'Parle avec une voix ultra aiguë. Voix normale = 1 gorgée.';
+    case 'equilibriste': return 'Bois uniquement de la main non dominante. Oubli = 1 gorgée.';
     case 'ralenti': return 'Réagit à tout avec 3 secondes de retard. Réaction immédiate = 1 gorgée.';
   }
   // missions secrètes : le texte n'est visible que par son propriétaire
@@ -823,7 +868,7 @@ function renderMini(drawer) {
   let h = '';
   if (CHOICE[c]) {
     const need = CHOICE[c], chosen = cur ? cur.who.map(nm).join(' + ') : '';
-    const q = icon(c, 22) + ' ' + { reine: 'Quels deux joueurs tu lies ?', sorciere: 'Qui reçoit le sort ?', voleur: 'Qui boit à ta place ?', totem: 'À qui tu donnes le totem ?', mime: 'Qui devient ton mime ?' }[c];
+    const q = icon(c, 22) + ' ' + { reine: 'Quels deux joueurs tu lies ?', sorciere: 'Qui reçoit le sort ?', voleur: 'Qui boit à ta place ?', totem: 'À qui tu donnes le totem ?', mime: 'Qui devient ton mime ?', ventriloque: 'À la place de qui tu réponds ?' }[c];
     const cands = S.players.filter(p => c === 'reine' || p.id !== me);
     h = mineDraw
       ? `<div class="panel">${q}${need > 1 ? ' <small>(touche 2 prénoms)</small>' : ''}<div class="chips">${cands.map(p => {
@@ -835,11 +880,13 @@ function renderMini(drawer) {
     const txt = cur && cur.txt ? esc(cur.txt) : '';
     h = mineDraw
       ? `<div class="panel">${icon(c, 20)} ${TEXTC[c]}<div class="tin"><input id="tinput" maxlength="60" value="${txt}" placeholder="Écris-la ici"><button class="chip" data-x="1">OK</button></div>${txt ? `${ui('ok')} Affiché chez tout le monde : <b>${txt}</b>` : ''}</div>`
-      : `<div class="panel">${txt ? `${icon(c, 20)} ${c === 'roi' ? 'Règle' : 'Accent'} : <b>${txt}</b>` : `${ui('wait')} ${dn} écrit ${c === 'roi' ? 'sa règle' : "l'accent"}…`}</div>`;
+      : `<div class="panel">${txt ? `${icon(c, 20)} ${c !== 'bouffon' ? 'Règle' : 'Accent'} : <b>${txt}</b>` : `${ui('wait')} ${dn} écrit ${c !== 'bouffon' ? 'sa règle' : "l'accent"}…`}</div>`;
   } else if (SECRETS.includes(c)) {
     h = mineDraw
       ? `<div class="panel">${ui('lock')} Ton secret, cache ton écran !<div class="secret ${secOpen ? 'open' : ''}" data-s="1"><i>${secTxt ? esc(secTxt) : 'Chargement…'}</i><br><small>${secOpen ? 'Touche pour cacher' : 'Touche pour voir'}</small></div></div>`
       : `<div class="panel">${ui('lock')} ${dn} a reçu un secret…</div>`;
+  } else if (c === 'tirage' && g && g.pair) {
+    h = `<div class="panel">${ui('party')} L'appli a tiré : <b>${esc(g.pair[0])}</b> et <b>${esc(g.pair[1])}</b> ! Trinquez !</div>`;
   } else if (c === 'pile') {
     if (!g) {
       h = mineDraw
@@ -1181,10 +1228,12 @@ if ($('hero')) $('hero').innerHTML = `<svg viewBox="0 4 300 284">${LOGOS[1]()}</
 
 # Le paquet : rôle -> nombre d'exemplaires (noms, règles et dessins sont dans index.html)
 DECK = {
-    'bouffon': 2, 'voleur': 2, 'reine': 2, 'sorciere': 2, 'roi': 1, 'totem': 1,
+    'bouffon': 2, 'voleur': 1, 'reine': 2, 'sorciere': 2, 'roi': 1, 'totem': 2,
     'tyran': 2, 'heros': 2, 'duel': 2,
-    'espion': 2, 'imitateur': 1, 'mouchard': 1, 'pile': 2, 'roue': 2,
-    'ralenti': 1, 'mime': 2, 'texto': 1, 'bis': 1, 'pirouette': 2,
+    'espion': 2, 'imitateur': 2, 'mouchard': 2, 'pile': 2, 'roue': 2,
+    'ralenti': 1, 'mime': 2, 'texto': 1, 'bis': 2, 'pirouette': 2,
+    'jongleur': 2, 'funambule': 2, 'ventriloque': 2, 'loyal': 1, 'couteaux': 2,
+    'tirage': 3, 'fakir': 2, 'barbe': 2, 'hypno': 1, 'equilibriste': 1,
 }
 # Mots secrets du Clown espion
 WORDS = ['ornithorynque', 'pédalo', 'raclette', 'trottinette', 'moustache', 'hamster', 'cornichon',
@@ -1193,9 +1242,9 @@ WORDS = ['ornithorynque', 'pédalo', 'raclette', 'trottinette', 'moustache', 'ha
          'aubergine', 'yodel', 'patate', 'trampoline', 'moule-frite', 'bigoudi', 'cactus']
 # Malus qui durent : rôle -> nombre de tours
 ROUNDS = {'bouffon': 1, 'reine': 2, 'sorciere': 2, 'roi': 3, 'totem': 2, 'mime': 1, 'voleur': 2,
-          'ralenti': 1, 'espion': 1, 'imitateur': 1}
-CHOICE = {'reine': 2, 'sorciere': 1, 'totem': 1, 'mime': 1, 'voleur': 1}  # le piocheur choisit qui (nombre de joueurs)
-TEXT = ('bouffon', 'roi')  # le piocheur peut écrire l'accent / la règle
+          'ralenti': 1, 'espion': 1, 'imitateur': 1, 'ventriloque': 1, 'loyal': 1, 'barbe': 1, 'equilibriste': 1}
+CHOICE = {'reine': 2, 'sorciere': 1, 'totem': 1, 'mime': 1, 'voleur': 1, 'ventriloque': 1}  # le piocheur choisit qui (nombre de joueurs)
+TEXT = ('bouffon', 'roi', 'loyal')  # le piocheur peut écrire l'accent / la règle
 
 
 def new_deck():
@@ -1348,13 +1397,15 @@ def act(a, body):
         elif card == 'roue':
             t = random.choice(ps)
             state['game'] = {'tid': t['id'], 'target': t['name'], 'n': random.randint(1, 4), 'rerolled': False}
+        elif card == 'tirage' and len(ps) > 1:  # deux joueurs au hasard trinquent
+            state['game'] = {'pair': [p['name'] for p in random.sample(ps, 2)]}
         elif card == 'pirouette':
             state['dir'] = -state['dir']
         eid = 'e%d' % state['draws']
         if card in TEXT:  # malus pour tout le monde
             state['effects'].append({'id': eid, 'kind': card, 'who': None, 'by': me['id'],
                                      'left': ROUNDS[card] * len(ps), 'txt': '', 'priv': False})
-        elif card == 'ralenti' or secret:  # malus (ou mission secrète) du piocheur
+        elif card in ('ralenti', 'barbe', 'equilibriste') or secret:  # malus (ou mission secrète) du piocheur
             state['effects'].append({'id': eid, 'kind': card, 'who': [me['id']], 'by': me['id'],
                                      'left': ROUNDS[card] * len(ps), 'txt': '', 'priv': bool(secret)})
             if secret:
