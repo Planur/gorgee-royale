@@ -1,6 +1,6 @@
 # Gorgée Royale — serveur minimal en Python 3 (aucune bibliothèque à installer)
-# Version tout-en-un (la page du jeu est incluse). Lancer : python gorgee_royale.py  (ou ▶ dans Pydroid 3)   puis ouvrir l'adresse affichée sur chaque téléphone.
-import base64, json, os, random, socket, threading, time
+# Lancer : python server.py   puis ouvrir l'adresse affichée sur chaque téléphone.
+import base64, gzip, hashlib, json, os, random, socket, threading, time
 from urllib.parse import urlsplit, parse_qs
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
@@ -252,6 +252,7 @@ body{padding-bottom:80px}
   </div>
   <button class="sec nbtn" data-notice="1"><i data-ui="book"></i> Notice du jeu : les cartes et les règles</button>
   <button class="sec nbtn inst hide"><i data-ui="phone"></i> Installer l'appli sur le téléphone</button>
+  <button class="sec nbtn" id="appShare"><i data-ui="share"></i> Partager l'appli à tes potes</button>
   <p class="info" id="already"></p>
 </div>
 
@@ -991,8 +992,14 @@ function render() {
 
 /* ---------- Échanges avec le serveur ---------- */
 async function post(a, data = {}) {
-  const r = await fetch('/action/' + a + '?p=' + ROOM, { method: 'POST', body: JSON.stringify({ id: me, ...data }) });
-  const j = await r.json();
+  const opt = { method: 'POST', body: JSON.stringify({ id: me, ...data }) };
+  let j;
+  try { j = await (await fetch('/action/' + a + '?p=' + ROOM, opt)).json(); }
+  catch (e) { // réseau qui hoquette : on réessaie une fois avant d'abandonner
+    await new Promise(ok => setTimeout(ok, 800));
+    try { j = await (await fetch('/action/' + a + '?p=' + ROOM, opt)).json(); }
+    catch (e2) { $('offline').classList.remove('hide'); return {}; }
+  }
   if (j.secrets) SEC = { ...SEC, ...j.secrets };
   if (j.state) apply(j.state); // pas besoin d'attendre la mise à jour générale
   if (j.error) alert(j.error);
@@ -1056,6 +1063,13 @@ $('resetBtn').onclick = () => confirm('Retourner au salon pour une nouvelle part
 $('leaveBtn').onclick = $('leaveBtn2').onclick = () => confirm('Quitter la partie ?') && post('leave');
 $('startBtn').onclick = () => post('start');
 $('shareBtn').onclick = () => navigator.share({ title: 'Gorgée Royale', text: 'Viens jouer à Gorgée Royale ! Code de la partie : ' + ROOM, url: location.origin + '/?p=' + ROOM }).catch(() => {});
+// Partager l'appli depuis l'accueil : menu de partage du téléphone, sinon copie du lien, sinon WhatsApp
+$('appShare').onclick = async () => {
+  const url = location.origin + '/', text = 'Viens jouer à Gorgée Royale, le jeu à boire du cirque ! 🎪';
+  if (navigator.share) return navigator.share({ title: 'Gorgée Royale', text, url }).catch(() => {});
+  try { await navigator.clipboard.writeText(url); $('already').textContent = 'Lien copié : ' + url; }
+  catch (e) { open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank'); }
+};
 // Petit signal toutes les 5 min : l'hébergeur gratuit ne met pas le jeu en veille pendant la partie
 setInterval(() => fetch('/ping').catch(() => {}), 5 * 60 * 1000);
 $('lobbyList').onclick = e => {
@@ -1147,8 +1161,13 @@ function connect() {
     }
     apply(st);
   };
-  es.onerror = () => $('offline').classList.remove('hide');
+  es.onerror = () => {
+    $('offline').classList.remove('hide');
+    // connexion coupée net (hébergeur, veille) : on la relance nous-mêmes, vite
+    if (es.readyState === EventSource.CLOSED) setTimeout(() => { if (ROOM && es.readyState === EventSource.CLOSED) connect(); }, 1500);
+  };
 }
+addEventListener('online', () => { if (ROOM && es) { es.close(); connect(); } });
 if (ROOM) { $('enter').classList.remove('hide'); $('roomC').textContent = ROOM; connect(); } else showPick();
 // Au retour de veille du téléphone, on rouvre la connexion si elle est morte
 document.addEventListener('visibilitychange', () => {
@@ -1217,6 +1236,8 @@ if ($('hero')) $('hero').innerHTML = `<svg viewBox="0 4 300 284">${LOGOS[1]()}</
 </body>
 </html>
 '''.encode('utf-8')
+PAGE_GZ = gzip.compress(PAGE, 9)
+PAGE_TAG = '"' + hashlib.sha1(PAGE).hexdigest()[:16] + '"'
 
 # Le paquet : rôle -> nombre d'exemplaires (noms, règles et dessins sont dans index.html)
 DECK = {
@@ -1467,6 +1488,26 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def send_page(self):
+        # Page compressée (≈5x plus légère) et revalidée par ETag : chargement bien plus rapide
+        if self.headers.get('If-None-Match') == PAGE_TAG:
+            self.send_response(304)
+            self.send_header('ETag', PAGE_TAG)
+            self.end_headers()
+            return
+        gz = 'gzip' in (self.headers.get('Accept-Encoding') or '')
+        data = PAGE_GZ if gz else PAGE
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('ETag', PAGE_TAG)
+        self.send_header('Vary', 'Accept-Encoding')
+        if gz:
+            self.send_header('Content-Encoding', 'gzip')
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == '/events':
@@ -1507,7 +1548,7 @@ class H(BaseHTTPRequestHandler):
             return self.send('text/javascript', SW)
         if path in ICONS:
             return self.send('image/png', ICONS[path], 'max-age=604800')
-        self.send('text/html; charset=utf-8', PAGE)
+        self.send_page()
 
     def do_POST(self):
         global version
